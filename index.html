@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>歩数分割スケール シミュレーター</title>
+    <title>測量歩数グリッドシミュレーター</title>
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght=700;900&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -13,6 +13,7 @@
             --poke-dark: #2A2A2A;
             --poke-white: #FFFFFF;
             --poke-light-blue: #EBF3FC;
+            --base-line-color: #00FF66; /* わかりやすい蛍光グリーン */
         }
 
         * {
@@ -22,7 +23,6 @@
             font-family: 'M PLUS Rounded 1c', sans-serif;
             font-weight: 700;
             user-select: none;
-            -webkit-user-select: none;
         }
 
         body {
@@ -69,25 +69,25 @@
             gap: 12px;
         }
 
-        /* 結果表示エリア */
         .result-banner {
             background: var(--poke-dark);
             color: var(--poke-white);
             padding: 12px;
             border-radius: 8px;
+            text-align: center;
             border: 2px solid var(--poke-dark);
         }
         .result-title {
             font-size: 0.8rem;
             color: var(--poke-yellow);
             margin-bottom: 4px;
-            text-align: center;
         }
         .result-values {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
             font-size: 1.1rem;
+            text-align: left;
         }
         .result-item {
             display: flex;
@@ -109,7 +109,6 @@
             display: inline-block;
         }
 
-        /* ファイル読み込み */
         .file-section {
             border: 3px dashed var(--poke-blue);
             background: var(--poke-light-blue);
@@ -134,7 +133,6 @@
             border-radius: 6px;
         }
 
-        /* キャンバス */
         .canvas-container {
             width: 100%;
             aspect-ratio: 1 / 1;
@@ -149,135 +147,63 @@
             height: 100%;
             display: block;
             touch-action: none;
+            cursor: grab;
         }
 
-        /* ----------------------------------
-         * 新UIコントロールパネル（画像リファレンス準拠）
-         * ---------------------------------- */
         .control-panel {
-            background: #f7f9fc;
-            border: 3px solid var(--poke-dark);
-            border-radius: 14px;
+            background: var(--poke-light-blue);
+            border: 3px solid var(--poke-blue);
+            border-radius: 12px;
             padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
-        }
-
-        .axis-section {
-            border: 3px solid var(--poke-dark);
-            border-radius: 10px;
-            overflow: hidden;
-            background: white;
-        }
-        .axis-header {
-            background: var(--poke-blue);
-            color: white;
-            padding: 6px 12px;
-            font-size: 0.9rem;
-            display: flex;
-            justify-content: space-between;
-            border-bottom: 3px solid var(--poke-dark);
-        }
-        .axis-header.y-axis {
-            background: #7131b6;
-        }
-        .axis-body {
-            padding: 10px;
             display: flex;
             flex-direction: column;
             gap: 10px;
         }
 
-        .ctrl-item {
+        .control-row {
             display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        .ctrl-label {
-            font-size: 0.75rem;
-            color: #666;
-            text-transform: uppercase;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
 
-        /* 3Dドラムロール構造 */
-        .drum-view-window {
-            height: 50px;
-            background: linear-gradient(to bottom, #777 0%, #fff 25%, #fff 75%, #777 100%);
-            border: 3px solid var(--poke-dark);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-            cursor: grab;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: inset 0 4px 8px rgba(0,0,0,0.3);
-        }
-        .drum-view-window:active { cursor: grabbing; }
-        
-        .drum-roll {
-            position: absolute;
-            height: 100%;
-            width: 100%;
-            transform-style: preserve-3d;
-            transition: transform 0.1s ease-out;
-            pointer-events: none;
-        }
-        .drum-slot {
-            position: absolute;
-            width: 100%;
-            height: 40px;
-            left: 0;
-            top: calc(50% - 20px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            color: var(--poke-dark);
-            backface-visibility: hidden;
+        .label {
+            background: var(--poke-blue);
+            color: var(--poke-white);
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 2px solid var(--poke-dark);
+            box-shadow: 2px 2px 0px var(--poke-dark);
+            min-width: 140px;
+            text-align: center;
         }
 
-        /* ◀ ▶ ステップカウンター構造 */
-        .step-counter {
+        .num-input-set {
             display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .poke-input {
+            width: 80px;
+            padding: 6px;
             border: 3px solid var(--poke-dark);
             border-radius: 8px;
-            overflow: hidden;
-            height: 46px;
-            background: white;
-        }
-        .step-btn {
-            width: 50px;
-            background: #eeeeee;
-            border: none;
-            font-size: 1.2rem;
-            cursor: pointer;
+            text-align: center;
+            font-size: 1.1rem;
             color: var(--poke-dark);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .step-btn:active { background: #ddd; }
-        .step-btn.left { border-right: 3px solid var(--poke-dark); }
-        .step-btn.right { border-left: 3px solid var(--poke-dark); }
-        
-        .step-value {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
             background: white;
         }
+        .poke-input:focus { outline: none; border-color: var(--poke-red); }
+        .poke-input::placeholder { color: #ccc; }
 
         .btn-reset {
             background: var(--poke-red);
             color: white;
             border: 3px solid var(--poke-dark);
             border-radius: 8px;
-            padding: 10px;
+            padding: 8px;
             cursor: pointer;
             box-shadow: 2px 2px 0px var(--poke-dark);
             width: 100%;
@@ -288,21 +214,21 @@
 <body>
 
 <div class="container">
-    <header>歩数分割スケール シミュレーター</header>
+    <header>そくりょう ほすうシミュレーター</header>
     
     <div class="content">
         <div class="result-banner">
-            <div class="result-title">【現在の計算結果】</div>
+            <div class="result-title" style="text-align:center; margin-bottom:6px;">【現在の計算結果】</div>
             <div class="result-values">
-                <div class="result-item"><span>X軸 総歩数</span><div><strong id="displayStepsX">- 歩</strong></div></div>
-                <div class="result-item"><span>Y軸 総歩数(自動)</span><div><strong id="displayStepsY">- 歩</strong></div></div>
-                <div class="result-item"><span>X軸 1マスあたり</span><div><strong id="resX">- 歩</strong></div></div>
-                <div class="result-item"><span>Y軸 1マスあたり</span><div><strong id="resY">- 歩</strong></div></div>
+                <div class="result-item"><span>基準線 そうほすう</span><div><strong id="displayStepsX">- 歩</strong></div></div>
+                <div class="result-item"><span>もう一方（自動計算）</span><div><strong id="displayStepsY">- 歩</strong></div></div>
+                <div class="result-item"><span>基準線 1マスあたり</span><div><strong id="resX">- 歩</strong></div></div>
+                <div class="result-item"><span>もう一方 1マスあたり</span><div><strong id="resY">- 歩</strong></div></div>
             </div>
         </div>
 
         <div class="file-section">
-            <span id="fileLabel">📸 タップして土地の測量図を読込</span>
+            <span id="fileLabel">📸 ここをタップして測量図を読み込む</span>
             <input type="file" id="imageInput" accept="image/*">
         </div>
 
@@ -313,41 +239,18 @@
         </div>
 
         <div class="control-panel">
-            <div class="axis-section">
-                <div class="axis-header">
-                    <span>X 軸 (横)</span><span>HORIZONTAL</span>
-                </div>
-                <div class="axis-body">
-                    <div class="ctrl-item">
-                        <span class="ctrl-label">総歩数 TOTAL STEPS (ドラッグで回転)</span>
-                        <div class="drum-view-window" id="drumWindowX">
-                            <div class="drum-roll" id="drumRollX"></div>
-                        </div>
-                    </div>
-                    <div class="ctrl-item">
-                        <span class="ctrl-label">等分数 DIVISIONS</span>
-                        <div class="step-counter">
-                            <button class="step-btn left" id="btnDecDivX">◀</button>
-                            <div class="step-value" id="valDivX">2</div>
-                            <button class="step-btn right" id="btnIncDivX">▶</button>
-                        </div>
-                    </div>
+            <div class="control-row">
+                <span class="label">基準線の実測歩数</span>
+                <div class="num-input-set">
+                    <input type="number" class="poke-input" id="stepsX" value="30" min="1"> 歩
                 </div>
             </div>
 
-            <div class="axis-section">
-                <div class="axis-header y-axis">
-                    <span>Y 軸 (縦)</span><span>VERTICAL</span>
-                </div>
-                <div class="axis-body">
-                    <div class="ctrl-item">
-                        <span class="ctrl-label">等分数 DIVISIONS</span>
-                        <div class="step-counter">
-                            <button class="step-btn left" id="btnDecDivY">◀</button>
-                            <div class="step-value" id="valDivY">2</div>
-                            <button class="step-btn right" id="btnIncDivY">▶</button>
-                        </div>
-                    </div>
+            <div class="control-row">
+                <span class="label">とうぶんすう</span>
+                <div class="num-input-set">
+                    基準線<input type="number" class="poke-input" id="divX" value="" placeholder="未入力" min="1">
+                    もう一方<input type="number" class="poke-input" id="divY" value="" placeholder="未入力" min="1">
                 </div>
             </div>
 
@@ -359,42 +262,44 @@
 <script>
     const state = {
         img: null,
-        totalStepsX: 25,  // 参考画像に合わせ初期値を25に設定
+        totalStepsX: 30,
         totalStepsY: 0,
-        divisionsX: 2,    // ご指定通り初期値は2
-        divisionsY: 2,    // ご指定通り初期値は2
+        divisionsX: null,
+        divisionsY: null,
         points: [],
         
         imgX: 0, imgY: 0, imgScale: 1,
-        gridCorners: [{x:0,y:0}, {x:800,y:0}, {x:800,y:800}, {x:0,y:800}],
-        viewOffsetX: 0, viewOffsetY: 0, viewScale: 1.0,
-        isDragging: false, draggedPointIndex: -1,
-        startX: 0, startY: 0, pinchStartDist: 0, isPinching: false, hasMovedSignificantly: false
+
+        gridCorners: [
+            {x: 0, y: 0}, {x: 800, y: 0}, {x: 800, y: 800}, {x: 0, y: 800}
+        ],
+
+        viewOffsetX: 0,
+        viewOffsetY: 0,
+        viewScale: 1.0,
+
+        isDragging: false,
+        draggedPointIndex: -1, // ★どの点をドラッグしているか (-1なら画面全体の移動)
+        startX: 0, startY: 0,
+        pinchStartDist: 0,
+        isPinching: false,
+        hasMovedSignificantly: false
     };
 
     const canvas = document.getElementById('mainCanvas');
     const ctx = canvas.getContext('2d');
     const guideText = document.getElementById('guideText');
-    const CANVAS_SIZE = 800;
 
-    // 3Dドラムロール設定用の変数
-    const MIN_STEPS = 1;
-    const MAX_STEPS = 100;
-    const SLOT_ANGLE = 22.5; // マスごとの回転角度
-    const RADIUS = 50;       // ドラムの半径奥行き
-    let drumActive = false;
-    let drumStartY = 0;
-    let drumCurrentAngle = (state.totalStepsX - MIN_STEPS) * -SLOT_ANGLE;
+    const CANVAS_SIZE = 800;
 
     function init() {
         canvas.width = CANVAS_SIZE;
         canvas.height = CANVAS_SIZE;
         
-        build3DDrum();
-        setupDrumEvents();
-        setupStepEvents();
-
         document.getElementById('imageInput').addEventListener('change', handleFile);
+        document.getElementById('stepsX').addEventListener('input', updateValues);
+        document.getElementById('divX').addEventListener('input', updateValues);
+        document.getElementById('divY').addEventListener('input', updateValues);
         document.getElementById('resetPointsBtn').addEventListener('click', resetPoints);
         
         canvas.addEventListener('pointerdown', handlePointerDown);
@@ -409,103 +314,25 @@
         updateValues();
     }
 
-    // 3Dドラムロール要素の組み立て
-    function build3DDrum() {
-        const roll = document.getElementById('drumRollX');
-        roll.innerHTML = '';
-        for (let i = MIN_STEPS; i <= MAX_STEPS; i++) {
-            const slot = document.createElement('div');
-            slot.className = 'drum-slot';
-            const angle = (i - MIN_STEPS) * SLOT_ANGLE;
-            slot.style.transform = `rotateX(${-angle}deg) translateZ(${RADIUS}px)`;
-            slot.textContent = i;
-            roll.appendChild(slot);
-        }
-        rotateDrumToValue(state.totalStepsX);
-    }
-
-    function rotateDrumToValue(val) {
-        const roll = document.getElementById('drumRollX');
-        drumCurrentAngle = (val - MIN_STEPS) * -SLOT_ANGLE;
-        roll.style.transform = `rotateX(${drumCurrentAngle}deg)`;
-    }
-
-    // ドラムロールのドラッグ・スワイプイベント制御
-    function setupDrumEvents() {
-        const win = document.getElementById('drumWindowX');
-        
-        const startDrag = (y) => {
-            drumActive = true;
-            drumStartY = y;
-        };
-
-        const moveDrag = (y) => {
-            if (!drumActive) return;
-            const deltaY = y - drumStartY;
-            drumStartY = y;
-            // 移動量に応じてドラムを回転
-            drumCurrentAngle += deltaY * 0.4;
-            document.getElementById('drumRollX').style.transform = `rotateX(${drumCurrentAngle}deg)`;
-            
-            // 現在の角度から選択されている数値を逆算
-            let calculatedVal = MIN_STEPS + Math.round(-drumCurrentAngle / SLOT_ANGLE);
-            calculatedVal = Math.max(MIN_STEPS, Math.min(MAX_STEPS, calculatedVal));
-            if (state.totalStepsX !== calculatedVal) {
-                state.totalStepsX = calculatedVal;
-                updateValues();
-            }
-        };
-
-        const endDrag = () => {
-            if (!drumActive) return;
-            drumActive = false;
-            // 正しいスナップ位置にピタッと戻す
-            rotateDrumToValue(state.totalStepsX);
-        };
-
-        win.addEventListener('mousedown', (e) => startDrag(e.clientY));
-        window.addEventListener('mousemove', (e) => moveDrag(e.clientY));
-        window.addEventListener('mouseup', endDrag);
-
-        win.addEventListener('touchstart', (e) => startDrag(e.touches[0].clientY), {passive: true});
-        win.addEventListener('touchmove', (e) => moveDrag(e.touches[0].clientY), {passive: true});
-        win.addEventListener('touchend', endDrag);
-    }
-
-    // ◀ ▶ ボタンの増減イベント制御
-    function setupStepEvents() {
-        const changeDiv = (axis, amount) => {
-            if (axis === 'X') {
-                state.divisionsX = Math.max(1, Math.min(30, state.divisionsX + amount));
-                document.getElementById('valDivX').textContent = state.divisionsX;
-            } else {
-                state.divisionsY = Math.max(1, Math.min(30, state.divisionsY + amount));
-                document.getElementById('valDivY').textContent = state.divisionsY;
-            }
-            updateValues();
-        };
-
-        document.getElementById('btnDecDivX').addEventListener('click', () => changeDiv('X', -1));
-        document.getElementById('btnIncDivX').addEventListener('click', () => changeDiv('X', 1));
-        document.getElementById('btnDecDivY').addEventListener('click', () => changeDiv('Y', -1));
-        document.getElementById('btnIncDivY').addEventListener('click', () => changeDiv('Y', 1));
-    }
-
     function calculateAutomaticSteps() {
         if (state.points.length < 3) {
             state.totalStepsY = 0;
             return;
         }
+
         const p1 = state.points[0];
         const p2 = state.points[1];
         const basePixelLength = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+
         if (basePixelLength === 0) return;
 
         const p3 = state.points[2];
         const bx = p2.x - p1.x;
         const by = p2.y - p1.y;
+        
         const nx = -by / basePixelLength;
         const ny = bx / basePixelLength;
+
         const vx = p3.x - p1.x;
         const vy = p3.y - p1.y;
 
@@ -514,19 +341,37 @@
     }
 
     function updateValues() {
+        state.totalStepsX = parseFloat(document.getElementById('stepsX').value) || 1;
+        
+        const dxVal = document.getElementById('divX').value;
+        const dyVal = document.getElementById('divY').value;
+        state.divisionsX = dxVal !== "" ? parseInt(dxVal) : null;
+        state.divisionsY = dyVal !== "" ? parseInt(dyVal) : null;
+
         calculateAutomaticSteps();
 
-        document.getElementById('displayStepsX').textContent = `${state.totalStepsX} 歩`;
+        document.getElementById('displayStepsX').textContent = `${state.totalStepsX.toFixed(1)} 歩`;
         
         if (state.points.length >= 3) {
             document.getElementById('displayStepsY').textContent = `${state.totalStepsY.toFixed(1)} 歩`;
-            document.getElementById('resX').textContent = `${(state.totalStepsX / state.divisionsX).toFixed(1)}歩`;
-            document.getElementById('resY').textContent = `${(state.totalStepsY / state.divisionsY).toFixed(1)}歩`;
+            
+            if (state.divisionsX) {
+                document.getElementById('resX').textContent = `${(state.totalStepsX / state.divisionsX).toFixed(1)}歩`;
+            } else {
+                document.getElementById('resX').textContent = `- 歩`;
+            }
+            
+            if (state.divisionsY) {
+                document.getElementById('resY').textContent = `${(state.totalStepsY / state.divisionsY).toFixed(1)}歩`;
+            } else {
+                document.getElementById('resY').textContent = `- 歩`;
+            }
         } else {
             document.getElementById('displayStepsY').textContent = `3点指定後に計算`;
             document.getElementById('resX').textContent = `- 歩`;
             document.getElementById('resY').textContent = `- 歩`;
         }
+
         draw();
     }
 
@@ -549,14 +394,19 @@
 
     function resetPoints() {
         state.points = [];
-        state.gridCorners = [{x: 0, y: 0}, {x: CANVAS_SIZE, y: 0}, {x: CANVAS_SIZE, y: CANVAS_SIZE}, {x: 0, y: CANVAS_SIZE}];
-        state.viewOffsetX = 0; state.viewOffsetY = 0; state.viewScale = 1.0;
+        state.gridCorners = [
+            {x: 0, y: 0}, {x: CANVAS_SIZE, y: 0}, {x: CANVAS_SIZE, y: CANVAS_SIZE}, {x: 0, y: CANVAS_SIZE}
+        ];
+        state.viewOffsetX = 0;
+        state.viewOffsetY = 0;
+        state.viewScale = 1.0;
 
         if (state.img) {
             const maxDim = Math.max(state.img.width, state.img.height);
             state.imgScale = CANVAS_SIZE / maxDim;
             state.imgX = (CANVAS_SIZE - state.img.width * state.imgScale) / 2;
             state.imgY = (CANVAS_SIZE - state.img.height * state.imgScale) / 2;
+
             guideText.textContent = "② 基準線（底辺）の『左下の角』をタップしてください";
             guideText.style.background = "var(--poke-blue)";
         } else {
@@ -569,23 +419,32 @@
     function handleWheel(e) {
         e.preventDefault();
         if (!state.img) return;
+
         const rect = canvas.getBoundingClientRect();
         const mouseX = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
         const mouseY = (e.clientY - rect.top) * (CANVAS_SIZE / rect.height);
+
         const zoomFactor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
         const nextScale = Math.max(0.5, Math.min(10, state.viewScale * zoomFactor));
+
         state.viewOffsetX = mouseX - (mouseX - state.viewOffsetX) * (nextScale / state.viewScale);
         state.viewOffsetY = mouseY - (mouseY - state.viewOffsetY) * (nextScale / state.viewScale);
         state.viewScale = nextScale;
+
         draw();
     }
 
     let activeTouches = [];
+
     function handlePointerDown(e) {
         if (!state.img) return;
+        
         activeTouches = activeTouches.filter(t => t.pointerId !== e.pointerId);
         activeTouches.push({ pointerId: e.pointerId, x: e.clientX, y: e.clientY });
-        state.isDragging = true; state.hasMovedSignificantly = false; state.draggedPointIndex = -1;
+
+        state.isDragging = true;
+        state.hasMovedSignificantly = false;
+        state.draggedPointIndex = -1; // 初期値は背景移動モード
 
         const rect = canvas.getBoundingClientRect();
         const clickX = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
@@ -594,63 +453,102 @@
         const targetY = (clickY - state.viewOffsetY) / state.viewScale;
 
         if (activeTouches.length === 1) {
+            // ★配置されている全てのピン（1, 2, 3点目）のタッチ判定
             for (let i = 0; i < state.points.length; i++) {
-                if (Math.hypot(targetX - state.points[i].x, targetY - state.points[i].y) < 25 / state.viewScale) {
+                const pt = state.points[i];
+                const hitDistance = Math.hypot(targetX - pt.x, targetY - pt.y);
+                
+                // ズームしていても掴みやすいように判定幅を調整
+                if (hitDistance < 25 / state.viewScale) {
                     state.draggedPointIndex = i;
                     canvas.style.cursor = 'grabbing';
                     canvas.setPointerCapture(e.pointerId);
                     return;
                 }
             }
+
+            // どのピンも触っていなければ画面全体の平行移動
             state.startX = e.clientX - state.viewOffsetX;
             state.startY = e.clientY - state.viewOffsetY;
+            state.isPinching = false;
             canvas.style.cursor = 'move';
         } else if (activeTouches.length === 2) {
             state.isPinching = true;
-            state.pinchStartDist = Math.hypot(activeTouches[0].x - activeTouches[1].x, activeTouches[0].y - activeTouches[1].y);
+            state.draggedPointIndex = -1;
+            const dx = activeTouches[0].x - activeTouches[1].x;
+            const dy = activeTouches[0].y - activeTouches[1].y;
+            state.pinchStartDist = Math.sqrt(dx * dx + dy * dy);
         }
         canvas.setPointerCapture(e.pointerId);
     }
 
     function handlePointerMove(e) {
         if (!state.isDragging) return;
-        activeTouches = activeTouches.map(t => t.pointerId === e.pointerId ? { pointerId: e.pointerId, x: e.clientX, y: e.clientY } : t);
-        const rect = canvas.getBoundingClientRect();
 
+        activeTouches = activeTouches.map(t => t.pointerId === e.pointerId ? { pointerId: e.pointerId, x: e.clientX, y: e.clientY } : t);
+
+        const rect = canvas.getBoundingClientRect();
+        const clickX = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
+        const clickY = (e.clientY - rect.top) * (CANVAS_SIZE / rect.height);
+        const targetX = (clickX - state.viewOffsetX) / state.viewScale;
+        const targetY = (clickY - state.viewOffsetY) / state.viewScale;
+
+        // ★ピンのドラッグ移動処理（1, 2, 3点目いずれか）
         if (state.draggedPointIndex !== -1 && activeTouches.length === 1) {
-            const clickX = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
-            const clickY = (e.clientY - rect.top) * (CANVAS_SIZE / rect.height);
-            state.points[state.draggedPointIndex] = { x: (clickX - state.viewOffsetX) / state.viewScale, y: (clickY - state.viewOffsetY) / state.viewScale };
-            if (state.draggedPointIndex < 2 && state.points.length >= 2) fitBaseLine();
-            if (state.points.length === 3) fitThirdPoint();
+            state.points[state.draggedPointIndex] = { x: targetX, y: targetY };
+            
+            // 1点目または2点目（基準線）が動いた場合は底辺を再定義
+            if (state.draggedPointIndex === 0 || state.draggedPointIndex === 1) {
+                if (state.points.length >= 2) fitBaseLine();
+            }
+            // 3点目が動く、もしくは1・2点目が動いた影響を3点目に追従反映
+            if (state.points.length === 3) {
+                fitThirdPoint();
+            }
+            
             state.hasMovedSignificantly = true;
-            updateValues();
+            updateValues(); // 歩数をリアルタイム更新
             return;
         }
 
+        // スマホの2本指ピンチズーム処理
         if (state.isPinching && activeTouches.length === 2) {
-            const dist = Math.hypot(activeTouches[0].x - activeTouches[1].x, activeTouches[0].y - activeTouches[1].y);
+            const dx = activeTouches[0].x - activeTouches[1].x;
+            const dy = activeTouches[0].y - activeTouches[1].y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
             if (state.pinchStartDist > 0) {
                 const zoomFactor = dist / state.pinchStartDist;
                 const midX = ((activeTouches[0].x + activeTouches[1].x) / 2 - rect.left) * (CANVAS_SIZE / rect.width);
-                const midY = ((activeTouches[0].y + activeTouches[1].y) / 2 - rect.top) * (CANVAS_SIZE / rect.height);
+                const midY = ((activeTouches[0].y + activeTouches[1].y) / 2 - rect.top) * (CANVAS_SIZE / rect.width);
+
                 const nextScale = Math.max(0.5, Math.min(10, state.viewScale * zoomFactor));
+                
                 state.viewOffsetX = midX - (midX - state.viewOffsetX) * (nextScale / state.viewScale);
                 state.viewOffsetY = midY - (midY - state.viewOffsetY) * (nextScale / state.viewScale);
                 state.viewScale = nextScale;
+                
                 state.pinchStartDist = dist;
+                state.hasMovedSignificantly = true;
                 draw();
             }
         } else if (!state.isPinching && activeTouches.length === 1) {
+            const moveX = e.clientX - (state.startX + state.viewOffsetX);
+            const moveY = e.clientY - (state.startY + state.viewOffsetY);
+            
+            if (Math.hypot(moveX, moveY) > 5) {
+                state.hasMovedSignificantly = true;
+            }
+
             state.viewOffsetX = e.clientX - state.startX;
             state.viewOffsetY = e.clientY - state.startY;
-            state.hasMovedSignificantly = true;
             draw();
         }
     }
 
     function handlePointerUp(e) {
         if (!state.isDragging) return;
+        
         canvas.releasePointerCapture(e.pointerId);
         canvas.style.cursor = 'grab';
 
@@ -665,116 +563,234 @@
             const rect = canvas.getBoundingClientRect();
             const clickX = (e.clientX - rect.left) * (CANVAS_SIZE / rect.width);
             const clickY = (e.clientY - rect.top) * (CANVAS_SIZE / rect.height);
+
             const targetX = (clickX - state.viewOffsetX) / state.viewScale;
             const targetY = (clickY - state.viewOffsetY) / state.viewScale;
 
             if (state.points.length < 3) {
                 state.points.push({ x: targetX, y: targetY });
+
                 if (state.points.length === 1) {
                     guideText.textContent = "③ 基準線（底辺）の『右下の角』をタップしてください";
+                    guideText.style.background = "#e67e22";
                 } else if (state.points.length === 2) {
                     fitBaseLine();
-                    guideText.textContent = "④ 土地の『上の角』をタップ。配置後は自由にドラッグ調整できます";
+                    guideText.textContent = "④ 土地の『上の角』をタップ。全ピン配置後はどれでも自由にドラッグ調整できます";
+                    guideText.style.background = "#9b59b6";
                 } else if (state.points.length === 3) {
                     fitThirdPoint();
-                    guideText.textContent = "🎉 完了！すべてのピンを自由にドラッグして微調整可能です";
+                    guideText.textContent = "🎉 完了！すべてのピン（1〜3）をドラッグして微調整可能です";
+                    guideText.style.background = "#27ae60";
                 }
                 updateValues();
             }
         }
+
         activeTouches = activeTouches.filter(t => t.pointerId !== e.pointerId);
-        if (activeTouches.length === 0) { state.isDragging = false; state.isPinching = false; }
+        if (activeTouches.length === 0) {
+            state.isDragging = false;
+            state.isPinching = false;
+        }
     }
 
     function fitBaseLine() {
-        const p1 = state.points[0], p2 = state.points[1];
-        const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+        const p1 = state.points[0];
+        const p2 = state.points[1];
+
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
         if (len === 0) return;
         const angle = Math.atan2(dy, dx);
-        const perpX = Math.sin(angle) * len, perpY = -Math.cos(angle) * len;
-        state.gridCorners[3] = { x: p1.x, y: p1.y }; state.gridCorners[2] = { x: p2.x, y: p2.y };
-        state.gridCorners[0] = { x: p1.x + perpX, y: p1.y + perpY }; state.gridCorners[1] = { x: p2.x + perpX, y: p2.y + perpY };
+
+        const perpX = Math.sin(angle) * len;
+        const perpY = -Math.cos(angle) * len;
+
+        state.gridCorners[3] = { x: p1.x, y: p1.y };
+        state.gridCorners[2] = { x: p2.x, y: p2.y };
+        state.gridCorners[0] = { x: p1.x + perpX, y: p1.y + perpY };
+        state.gridCorners[1] = { x: p2.x + perpX, y: p2.y + perpY };
     }
 
     function fitThirdPoint() {
         const p3 = state.points[2];
-        const dx = state.gridCorners[2].x - state.gridCorners[3].x, dy = state.gridCorners[2].y - state.gridCorners[3].y;
-        const len = Math.hypot(dx, dy); if (len === 0) return;
-        const angle = Math.atan2(dy, dx), perpX = Math.sin(angle) * len, perpY = -Math.cos(angle) * len;
+
+        const dx = state.gridCorners[2].x - state.gridCorners[3].x;
+        const dy = state.gridCorners[2].y - state.gridCorners[3].y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len === 0) return;
+        const angle = Math.atan2(dy, dx);
+        const perpX = Math.sin(angle) * len;
+        const perpY = -Math.cos(angle) * len;
+
         const defaultLT = { x: state.gridCorners[3].x + perpX, y: state.gridCorners[3].y + perpY };
         const defaultRT = { x: state.gridCorners[2].x + perpX, y: state.gridCorners[2].y + perpY };
-        const baseVecX = state.gridCorners[2].x - state.gridCorners[3].x, baseVecY = state.gridCorners[2].y - state.gridCorners[3].y;
 
-        if (Math.hypot(p3.x - defaultLT.x, p3.y - defaultLT.y) < Math.hypot(p3.x - defaultRT.x, p3.y - defaultRT.y)) {
-            state.gridCorners[0] = { x: p3.x, y: p3.y }; state.gridCorners[1] = { x: p3.x + baseVecX, y: p3.y + baseVecY };
+        const distToLeftTop = Math.hypot(p3.x - defaultLT.x, p3.y - defaultLT.y);
+        const distToRightTop = Math.hypot(p3.x - defaultRT.x, p3.y - defaultRT.y);
+
+        const baseVecX = state.gridCorners[2].x - state.gridCorners[3].x;
+        const baseVecY = state.gridCorners[2].y - state.gridCorners[3].y;
+
+        if (distToLeftTop < distToRightTop) {
+            state.gridCorners[0] = { x: p3.x, y: p3.y };
+            state.gridCorners[1] = { x: p3.x + baseVecX, y: p3.y + baseVecY };
         } else {
-            state.gridCorners[1] = { x: p3.x, y: p3.y }; state.gridCorners[0] = { x: p3.x - baseVecX, y: p3.y - baseVecY };
+            state.gridCorners[1] = { x: p3.x, y: p3.y };
+            state.gridCorners[0] = { x: p3.x - baseVecX, y: p3.y - baseVecY };
         }
     }
 
     function drawTextWithStroke(text, x, y, fontSize, opacity = 1) {
-        ctx.save(); ctx.globalAlpha = opacity;
+        ctx.save();
+        ctx.globalAlpha = opacity;
         ctx.font = `900 ${fontSize}px 'M PLUS Rounded 1c', sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.strokeStyle = '#2A2A2A'; ctx.lineWidth = 4; ctx.strokeText(text, x, y);
-        ctx.fillStyle = '#FFFFFF'; ctx.fillText(text, x, y); ctx.restore();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#2A2A2A';
+        ctx.lineWidth = 4;
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(text, x, y);
+        ctx.restore();
     }
 
     function draw() {
-        ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-        ctx.save(); ctx.translate(state.viewOffsetX, state.viewOffsetY); ctx.scale(state.viewScale, state.viewScale);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+        ctx.save();
+        ctx.translate(state.viewOffsetX, state.viewOffsetY);
+        ctx.scale(state.viewScale, state.viewScale);
 
         if (state.img) {
-            ctx.save(); ctx.translate(state.imgX, state.imgY); ctx.scale(state.imgScale, state.imgScale);
-            ctx.drawImage(state.img, 0, 0); ctx.restore();
+            ctx.save();
+            ctx.translate(state.imgX, state.imgY);
+            ctx.scale(state.imgScale, state.imgScale);
+            ctx.drawImage(state.img, 0, 0);
+            ctx.restore();
         } else {
-            ctx.restore(); ctx.save(); drawTextWithStroke("図面が読み込まれていません", CANVAS_SIZE / 2, CANVAS_SIZE / 2, 32); ctx.restore();
+            ctx.restore();
+            ctx.save();
+            drawTextWithStroke("図面が読み込まれていません", CANVAS_SIZE / 2, CANVAS_SIZE / 2, 32);
+            ctx.restore();
             return;
         }
 
+        // ★新機能：基準線（1点目と2点目の間）を分かりやすい蛍光グリーンで強調描画
         if (state.points.length >= 2) {
-            ctx.save(); ctx.beginPath(); ctx.moveTo(state.points[0].x, state.points[0].y); ctx.lineTo(state.points[1].x, state.points[1].y);
-            ctx.strokeStyle = '#00FF66'; ctx.lineWidth = 6 / state.viewScale; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(state.points[0].x, state.points[0].y);
+            ctx.lineTo(state.points[1].x, state.points[1].y);
+            ctx.strokeStyle = '#00FF66'; // ネオングリーン
+            ctx.lineWidth = 6 / state.viewScale; // ズームしてもハッキリ見える太さ
+            ctx.lineCap = 'round';
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#000';
+            ctx.stroke();
+            ctx.restore();
         }
 
         if (state.points.length >= 2) {
-            const divX = state.divisionsX, divY = state.divisionsY;
-            const lt = state.gridCorners[0], rt = state.gridCorners[1], rb = state.gridCorners[2], lb = state.gridCorners[3];
+            const divX = state.divisionsX || 1;
+            const divY = state.divisionsY || 1;
+
+            const lt = state.gridCorners[0];
+            const rt = state.gridCorners[1];
+            const rb = state.gridCorners[2];
+            const lb = state.gridCorners[3];
 
             function getCanvasPt(u, v) {
-                const topX = lt.x + u * (rt.x - lt.x), topY = lt.y + u * (rt.y - lt.y);
-                const botX = lb.x + u * (rb.x - lb.x), botY = lb.y + u * (rb.y - lb.y);
-                return { x: topX + v * (botX - topX), y: topY + v * (botY - topY) };
+                const topX = lt.x + u * (rt.x - lt.x);
+                const topY = lt.y + u * (rt.y - lt.y);
+                const botX = lb.x + u * (rb.x - lb.x);
+                const botY = lb.y + u * (rb.y - lb.y);
+                return {
+                    x: topX + v * (botX - topX),
+                    y: topY + v * (botY - topY)
+                };
             }
 
-            ctx.save(); ctx.strokeStyle = '#316CB6'; ctx.lineWidth = 3.5 / state.viewScale;
-            for (let i = 0; i <= divX; i++) { ctx.beginPath(); const pTop = getCanvasPt(i / divX, 0), pBot = getCanvasPt(i / divX, 1); ctx.moveTo(pTop.x, pTop.y); ctx.lineTo(pBot.x, pBot.y); ctx.stroke(); }
-            for (let j = 0; j <= divY; j++) { ctx.beginPath(); const pLeft = getCanvasPt(0, j / divY), pRight = getCanvasPt(1, j / divY); ctx.moveTo(pLeft.x, pLeft.y); ctx.lineTo(pRight.x, pRight.y); ctx.stroke(); }
+            ctx.save();
+            ctx.strokeStyle = '#316CB6';
+            ctx.lineWidth = 3.5 / state.viewScale;
+
+            const showInnerGrid = (state.divisionsX !== null && state.divisionsY !== null);
+
+            for (let i = 0; i <= divX; i++) {
+                if (!showInnerGrid && (i > 0 && i < divX)) continue;
+                ctx.beginPath();
+                const pTop = getCanvasPt(i / divX, 0);
+                const pBot = getCanvasPt(i / divX, 1);
+                ctx.moveTo(pTop.x, pTop.y);
+                ctx.lineTo(pBot.x, pBot.y);
+                ctx.stroke();
+            }
+
+            for (let j = 0; j <= divY; j++) {
+                if (!showInnerGrid && (j > 0 && j < divY)) continue;
+                ctx.beginPath();
+                const pLeft = getCanvasPt(0, j / divY);
+                const pRight = getCanvasPt(1, j / divY);
+                ctx.moveTo(pLeft.x, pLeft.y);
+                ctx.lineTo(pRight.x, pRight.y);
+                ctx.stroke();
+            }
             ctx.restore();
 
-            if (divX <= 20 && divY <= 20) {
+            if (showInnerGrid && divX <= 15 && divY <= 15) {
                 for (let i = 0; i <= divX; i++) {
                     for (let j = 0; j <= divY; j++) {
                         const pt = getCanvasPt(i / divX, j / divY);
-                        ctx.beginPath(); ctx.arc(pt.x, pt.y, 6 / state.viewScale, 0, Math.PI * 2); ctx.fillStyle = '#E3350D'; ctx.fill();
-                        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 / state.viewScale; ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, 6 / state.viewScale, 0, Math.PI * 2);
+                        ctx.fillStyle = '#E3350D';
+                        ctx.fill();
+                        ctx.strokeStyle = '#fff';
+                        ctx.lineWidth = 2 / state.viewScale;
+                        ctx.stroke();
 
                         if (i < divX && j < divY) {
                             const pCenter = getCanvasPt((i + 0.5) / divX, (j + 0.5) / divY);
-                            const cellDiag = Math.hypot(getCanvasPt((i+1)/divX, (j+1)/divY).x - pt.x, getCanvasPt((i+1)/divX, (j+1)/divY).y - pt.y);
-                            drawTextWithStroke(`${i + 1}-${j + 1}`, pCenter.x, pCenter.y, Math.max(12 / state.viewScale, Math.min(60 / state.viewScale, cellDiag * 0.18)), 0.55);
+                            const text = `${i + 1}-${j + 1}`;
+                            
+                            const pNext = getCanvasPt((i + 1) / divX, (j + 1) / divY);
+                            const cellDiag = Math.hypot(pNext.x - pt.x, pNext.y - pt.y);
+                            const fontSz = Math.max(12 / state.viewScale, Math.min(60 / state.viewScale, cellDiag * 0.18));
+
+                            drawTextWithStroke(text, pCenter.x, pCenter.y, fontSz, 0.55);
                         }
                     }
                 }
             }
         }
 
+        // 3. 全ポイントピンの描画
+        ctx.save();
         state.points.forEach((pt, index) => {
-            ctx.beginPath(); ctx.arc(pt.x, pt.y, 14 / state.viewScale, 0, Math.PI * 2);
-            ctx.fillStyle = ['#E3350D', '#e67e22', '#9b59b6'][index]; ctx.fill();
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 / state.viewScale; ctx.stroke();
+            ctx.beginPath();
+            const radius = 14 / state.viewScale;
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+            const colors = ['#E3350D', '#e67e22', '#9b59b6'];
+            ctx.fillStyle = colors[index];
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3 / state.viewScale;
+            ctx.stroke();
+
+            // すべてのピンが掴めるようになったため、全員に可動リングガイドを表示
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 22 / state.viewScale, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = 1.5 / state.viewScale;
+            ctx.stroke();
+
             drawTextWithStroke(index + 1, pt.x, pt.y - (26 / state.viewScale), 18 / state.viewScale);
         });
+        ctx.restore();
+        
         ctx.restore();
     }
 
